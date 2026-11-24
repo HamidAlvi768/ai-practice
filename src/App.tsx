@@ -14,7 +14,6 @@ function App() {
   const [submissions, setSubmissions] = useState<Submission[]>([])
 
   const trimmed = prompt.trim()
-  const remaining = MAX_LENGTH - prompt.length
   const canSubmit = trimmed.length > 0
 
   function submit() {
@@ -44,9 +43,9 @@ function App() {
       <h1>Ask anything</h1>
 
       <form className="prompt-form" onSubmit={handleSubmit}>
-        <label htmlFor="prompt">Your prompt</label>
         <textarea
           id="prompt"
+          aria-label="Your prompt"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -57,24 +56,12 @@ function App() {
         />
 
         <div className="prompt-footer">
-          <span className={remaining < 50 ? 'counter warn' : 'counter'}>
-            {remaining} characters left
-          </span>
           <div className="actions">
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setPrompt('')}
-              disabled={prompt.length === 0}
-            >
-              Clear
-            </button>
             <button type="submit" disabled={!canSubmit}>
               Submit
             </button>
           </div>
         </div>
-        <p className="hint">Press Ctrl + Enter to submit</p>
       </form>
 
       {submissions.length > 0 && (

@@ -21,11 +21,6 @@
   gap: 8px;
 }
 
-.prompt-form label {
-  font-weight: 500;
-  color: var(--text-h);
-}
-
 .prompt-form textarea {
   font: inherit;
   color: var(--text-h);
@@ -45,18 +40,10 @@
 
 .prompt-footer {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-}
-
-.counter {
-  font-size: 14px;
-}
-
-.counter.warn {
-  color: #bf4d43;
 }
 
 .actions {
@@ -75,18 +62,9 @@
   cursor: pointer;
 }
 
-.actions button.secondary {
-  background: transparent;
-  color: var(--accent);
-}
-
 .actions button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-}
-
-.hint {
-  font-size: 13px;
 }
 
 .submissions {
