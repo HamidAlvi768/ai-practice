@@ -51,7 +51,7 @@ function App() {
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={handleKeyDown}
           maxLength={MAX_LENGTH}
-          rows={5}
+          rows={3}
           placeholder="Type your prompt here..."
           autoFocus
         />
