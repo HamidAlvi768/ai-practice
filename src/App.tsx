@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react'
 import './App.css'
+import { GoogleGenAI } from "@google/genai";
 
 const MAX_LENGTH = 500
 
@@ -15,14 +16,26 @@ function App() {
 
   const trimmed = prompt.trim()
   const canSubmit = trimmed.length > 0
+  
+  const ai = new GoogleGenAI({
+    apiKey: import.meta.env.VITE_GEMINI_API_KEY,
+  });
 
-  function submit() {
+  
+
+  async function submit(): Promise<void> {
     if (!canSubmit) return
     setSubmissions((prev) => [
       { id: Date.now(), text: trimmed, time: new Date().toLocaleTimeString() },
       ...prev,
     ])
     setPrompt('')
+    const response = await ai.models.generateContent({
+      model: "gemini-3.6-flash",
+      contents: prompt,
+    });
+
+    console.log("hello", response.text);
   }
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -30,9 +43,9 @@ function App() {
     submit()
   }
 
-  // Ctrl+Enter (or Cmd+Enter) submits without reaching for the mouse
+  // Enter submits; Shift+Enter adds a new line
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
       submit()
     }
@@ -64,7 +77,7 @@ function App() {
         </div>
       </form>
 
-      {submissions.length > 0 && (
+      {/* {submissions.length > 0 && (
         <section className="submissions">
           <h2>Submitted prompts ({submissions.length})</h2>
           <ul>
@@ -76,7 +89,7 @@ function App() {
             ))}
           </ul>
         </section>
-      )}
+      )} */}
     </main>
   )
 }
