@@ -67,34 +67,43 @@
   cursor: not-allowed;
 }
 
-.submissions {
-  margin-top: 32px;
-}
-
-.submissions ul {
+.conversation {
   list-style: none;
   padding: 0;
-  margin: 0;
+  margin: 0 0 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.submissions li {
-  border: 1px solid var(--border);
+.conversation li {
   border-radius: 8px;
   padding: 12px;
-  background: var(--code-bg);
 }
 
-.submissions li p {
+.conversation li p {
   color: var(--text-h);
   white-space: pre-wrap;
   word-break: break-word;
 }
 
-.submissions time {
-  display: block;
-  margin-top: 6px;
-  font-size: 12px;
+/* User messages on the right, model replies on the left */
+.conversation li.user {
+  align-self: flex-end;
+  max-width: 80%;
+  background: var(--code-bg);
+}
+
+.conversation li.assistant {
+  align-self: flex-start;
+  border: 1px solid var(--border);
+}
+
+.conversation li.thinking {
+  font-size: 14px;
+}
+
+.error {
+  color: #bf4d43;
+  margin-bottom: 12px;
 }

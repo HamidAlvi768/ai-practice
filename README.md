@@ -1,75 +1,36 @@
-# React + TypeScript + Vite
+# ai-practice
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A small chat app (React + Vite) that talks to Gemini and lets it call tools.
 
-Currently, two official plugins are available:
+## Run it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Put your Gemini key in `.env.local`:
+   ```
+   VITE_GEMINI_API_KEY=your-key-here
+   ```
+2. `npm install`
+3. `npm run dev`
 
-## React Compiler
+## Files
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| File | What it does |
+|---|---|
+| `src/App.tsx` | The page: input box, conversation, loading/error state. Keeps the conversation history. |
+| `src/chat.ts` | Talks to the model. `sendMessage(history)` returns the final reply, running tools along the way. |
+| `src/tools.ts` | Tool list the model sees (`tools`) and what each tool does (`runTool`). |
+| `src/mockDb.ts` | Fake cab routes used by the `getCabFare` tool. |
 
-## Expanding the ESLint configuration
+## What happens when you send a message
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+1. **`App.tsx` → `submit()`**: adds your message to `messages` (the history) and calls `sendMessage(history)`.
+2. **`chat.ts` → `sendMessage()`**: sends the whole history plus the tool list to Gemini.
+   - If Gemini answers with text, that text is returned.
+   - If Gemini asks for tools, each one is run with `runTool()` from `tools.ts`, the results are added to the request, and Gemini is asked again. This repeats until it answers with text.
+3. **Back in `App.tsx`**: the reply is added to `messages` and shown.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+The history in `App.tsx` only holds user and assistant text. Tool requests and results exist only inside one `sendMessage()` call.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Adding things
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
-
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+- **A new tool:** in `tools.ts`, add its description to `tools` and an `if (name === "...")` branch to `runTool`.
+- **Changing what gets sent to the model** (e.g. trimming or summarizing old messages): do it in `sendMessage()` in `chat.ts`, where `history` becomes `messages`.
