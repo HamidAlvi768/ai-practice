@@ -4,6 +4,8 @@ import OpenAI from "openai";
 import { tools, runTool } from "./tools";
 
 const MODEL = "gemini-3.1-flash-lite";
+const MAX_HISTORY = 10;
+const KEEP_RECENT = 6;
 
 // Gemini through its OpenAI-compatible endpoint.
 // The x-stainless-* headers are extra headers the SDK adds; they are removed
@@ -36,7 +38,60 @@ export type ChatMessage = {
 // again, until it answers with plain text. The tool calls and results only
 // live inside this function; the history the app keeps is just the
 // user/assistant text messages.
-export async function sendMessage(history: ChatMessage[]): Promise<string> {
+export async function sendMessage(
+  history: ChatMessage[],
+  summary: string,
+): Promise<{ reply: string; summary: string }> {
+  let updatedSummary = summary;
+
+  let olderMessages: ChatMessage[] = [];
+  let recentHistory = history;
+
+  if (history.length > MAX_HISTORY) {
+    const splitIndex = history.length - KEEP_RECENT;
+
+    olderMessages = history.slice(0, splitIndex);
+    recentHistory = history.slice(splitIndex);
+  }
+
+  if (olderMessages.length > 0) {
+    const summaryResponse = await client.chat.completions.create({
+      model: MODEL, // Use the same model variable as your existing request.
+      messages: [
+        {
+          role: "system",
+          content: `
+          Summarize the conversation while preserving:
+          - Important user information and preferences.
+          - Decisions and conclusions.
+          - Ongoing tasks and project context.
+          - Unresolved questions.
+
+          Remove irrelevant details and small talk.
+          Do not invent information.
+          Incorporate the previous summary into the new one.
+        `,
+        },
+        {
+          role: "user",
+          content: `
+          Previous summary:
+          ${updatedSummary || "No previous summary."}
+
+          Older messages:
+          ${JSON.stringify(olderMessages)}
+        `,
+        },
+      ],
+    });
+
+    const generatedSummary = summaryResponse.choices[0]?.message?.content;
+
+    if (generatedSummary) {
+      updatedSummary = generatedSummary;
+    }
+  }
+
   const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
     ...history,
   ];
@@ -51,7 +106,10 @@ export async function sendMessage(history: ChatMessage[]): Promise<string> {
 
     // No tools requested: this is the final answer
     if (!reply.tool_calls) {
-      return reply.content ?? "";
+      return {
+        reply: reply.content ?? "",
+        summary: updatedSummary, // Keep the existing summary unchanged for now.
+      };
     }
 
     // Keep the model's tool request (sent back as-is, Gemini needs it),

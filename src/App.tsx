@@ -7,6 +7,7 @@ const MAX_LENGTH = 500;
 function App() {
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [summary, setSummary] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -28,8 +29,11 @@ function App() {
 
     // 2. Ask the model (runs any tools it needs) and add its reply
     try {
-      const reply = await sendMessage(history);
-      setMessages([...history, { role: "assistant", content: reply }]);
+      const result = await sendMessage(history, summary);
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: result.reply },
+      ]);
     } catch (err) {
       console.error(err);
       setError("Something went wrong. Please try again.");
