@@ -6,6 +6,7 @@ import { tools, runTool } from "./tools";
 const MODEL = "gemini-3.1-flash-lite";
 const MAX_HISTORY = 10;
 const KEEP_RECENT = 6;
+const MAX_TOOL_ROUNDS = 5;
 
 // Gemini through its OpenAI-compatible endpoint.
 // The x-stainless-* headers are extra headers the SDK adds; they are removed
@@ -42,7 +43,7 @@ export async function sendMessage(
   history: ChatMessage[],
   summary: string,
   summarizedCount: number,
-): Promise<{ reply: string; summary: string; summarizedCount: number }> {
+): Promise<{ reply: string; summary: string; summarizedCount: number; options?: string[]; }> {
   let updatedSummary = summary;
   let updatedCount = summarizedCount;
 
@@ -109,7 +110,7 @@ export async function sendMessage(
   messages.push(...recentHistory);
   console.log("Sent to Gemini:", messages);
 
-  while (true) {
+  for (let round = 1; round <= MAX_TOOL_ROUNDS; round++) {
     const response = await client.chat.completions.create({
       model: MODEL,
       messages,
@@ -136,6 +137,14 @@ export async function sendMessage(
       if (toolCall.type !== "function") continue;
 
       const args = JSON.parse(toolCall.function.arguments || "{}");
+      if (toolCall.function.name === "askUser") {
+        return {
+          reply: args.question,
+          options: args.options,
+          summary: updatedSummary,
+          summarizedCount: updatedCount,
+        };
+      }
       const result = runTool(toolCall.function.name, args);
       console.log(`Tool ${toolCall.function.name}`, args, "->", result);
 
@@ -146,4 +155,11 @@ export async function sendMessage(
       });
     }
   }
+  // Gemini kept asking for tools: stop instead of looping forever
+  console.warn(`Stopped after ${MAX_TOOL_ROUNDS} tool rounds`);
+  return {
+    reply: "Sorry, I couldn't finish that. Please try asking in a simpler way.",
+    summary: updatedSummary,
+    summarizedCount: updatedCount,
+  };
 }

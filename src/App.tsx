@@ -9,23 +9,25 @@ function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [summary, setSummary] = useState("");
   const [summarizedCount, setSummarizedCount] = useState(0);
+  const [options, setOptions] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
   const trimmed = prompt.trim();
   const canSubmit = trimmed.length > 0 && !isLoading;
 
-  async function submit() {
-    if (!canSubmit) return;
+  async function submit(text: string) {
+    if (!text || isLoading) return;
 
     // 1. Add the user's message to the history and show it right away
     const history: ChatMessage[] = [
       ...messages,
-      { role: "user", content: trimmed },
+      { role: "user", content: text },
     ];
     setMessages(history);
     setPrompt("");
     setError("");
+    setOptions([]);
     setIsLoading(true);
 
     // 2. Ask the model (runs any tools it needs) and add its reply
@@ -33,6 +35,7 @@ function App() {
       const result = await sendMessage(history, summary, summarizedCount);
       setSummary(result.summary);
       setSummarizedCount(result.summarizedCount);
+      setOptions(result.options ?? []);
       setMessages((prev) => [
         ...prev,
         { role: "assistant", content: result.reply },
@@ -47,14 +50,14 @@ function App() {
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    submit();
+    submit(trimmed);
   }
 
   // Enter submits; Shift+Enter adds a new line
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      submit();
+      submit(trimmed);
     }
   }
 
@@ -62,7 +65,7 @@ function App() {
     <main className="prompt-page">
       <h1>Ask anything</h1>
 
-      {/* {messages.length > 0 && (
+      {messages.length > 0 && (
         <ul className="conversation">
           {messages.map((m, i) => (
             <li key={i} className={m.role}>
@@ -71,7 +74,18 @@ function App() {
           ))}
           {isLoading && <li className="assistant thinking">Thinking...</li>}
         </ul>
-      )} */}
+      )}
+
+      {options.length > 0 && (
+        <fieldset className="options">
+          {options.map((option) => (
+            <label key={option}>
+              <input type="radio" name="option" value={option} onChange={() => submit(option)} />
+              {option}
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       {error && <p className="error">{error}</p>}
 
