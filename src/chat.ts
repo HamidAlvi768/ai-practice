@@ -41,17 +41,19 @@ export type ChatMessage = {
 export async function sendMessage(
   history: ChatMessage[],
   summary: string,
-): Promise<{ reply: string; summary: string }> {
+  summarizedCount: number,
+): Promise<{ reply: string; summary: string; summarizedCount: number }> {
   let updatedSummary = summary;
+  let updatedCount = summarizedCount;
+
+  // Only look at messages that aren't in the summary yet
+  const unsummarized = history.length - summarizedCount;
 
   let olderMessages: ChatMessage[] = [];
-  let recentHistory = history;
 
-  if (history.length > MAX_HISTORY) {
+  if (unsummarized > MAX_HISTORY) {
     const splitIndex = history.length - KEEP_RECENT;
-
-    olderMessages = history.slice(0, splitIndex);
-    recentHistory = history.slice(splitIndex);
+    olderMessages = history.slice(summarizedCount, splitIndex);
   }
 
   if (olderMessages.length > 0) {
@@ -84,17 +86,28 @@ export async function sendMessage(
         },
       ],
     });
-
+    
+    
     const generatedSummary = summaryResponse.choices[0]?.message?.content;
-
+    
     if (generatedSummary) {
       updatedSummary = generatedSummary;
+      updatedCount = summarizedCount + olderMessages.length;
     }
   }
+  const recentHistory = history.slice(updatedCount);
 
-  const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
-    ...history,
-  ];
+  const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [];
+
+  if (updatedSummary) {
+    messages.push({
+      role: "system",
+      content: `Summary of the earlier conversation:\n${updatedSummary}`,
+    });
+  }
+
+  messages.push(...recentHistory);
+  console.log("Sent to Gemini:", messages);
 
   while (true) {
     const response = await client.chat.completions.create({
@@ -103,12 +116,15 @@ export async function sendMessage(
       tools,
     });
     const reply = response.choices[0].message;
-
+    console.log("Gemini response:", reply);
+    
     // No tools requested: this is the final answer
     if (!reply.tool_calls) {
-      return {
+      console.log("summarizedCount:", updatedCount);
+      return { 
         reply: reply.content ?? "",
-        summary: updatedSummary, // Keep the existing summary unchanged for now.
+        summary: updatedSummary,
+        summarizedCount: updatedCount,
       };
     }
 

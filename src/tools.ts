@@ -2,7 +2,7 @@
 // To add a tool: describe it in `tools`, then handle its name in `runTool`.
 
 import OpenAI from "openai";
-import { getCabDetails, calculateFare } from "./mockDb";
+import { getCabDetails, calculateFare, cabData } from "./mockDb";
 
 // What the model is told it can call
 export const tools: OpenAI.Chat.Completions.ChatCompletionTool[] = [
@@ -55,6 +55,42 @@ export const tools: OpenAI.Chat.Completions.ChatCompletionTool[] = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "listRoutes",
+      description: "List all available cab routes as 'pickup → destination'.",
+      parameters: {
+        type: "object",
+        properties: {},
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "askUser",
+      description:
+        "Ask the user to pick one option when their request is missing details " +
+        "(for example, a fare request with no route). Get real options from " +
+        "other tools, such as listRoutes, instead of inventing them.",
+      parameters: {
+        type: "object",
+        properties: {
+          question: {
+            type: "string",
+            description: "The question to show the user.",
+          },
+          options: {
+            type: "array",
+            items: { type: "string" },
+            description: "The choices the user can pick from.",
+          },
+        },
+        required: ["question", "options"],
+      },
+    },
+  },
 ];
 
 // What actually happens when the model calls a tool.
@@ -73,6 +109,10 @@ export function runTool(name: string, args: Record<string, any>): unknown {
     const cab = getCabDetails(args.pickup, args.destination);
     if (!cab) return { error: "Sorry, this route is not available." };
     return { fare: calculateFare(cab.baseFare, cab.distanceKm, cab.ratePerKm) };
+  }
+  
+  if (name === "listRoutes") {
+    return cabData.map((cab) => `${cab.pickup} → ${cab.destination}`);
   }
 
   return { error: `Unknown tool: ${name}` };

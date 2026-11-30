@@ -8,6 +8,7 @@ function App() {
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [summary, setSummary] = useState("");
+  const [summarizedCount, setSummarizedCount] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -29,7 +30,9 @@ function App() {
 
     // 2. Ask the model (runs any tools it needs) and add its reply
     try {
-      const result = await sendMessage(history, summary);
+      const result = await sendMessage(history, summary, summarizedCount);
+      setSummary(result.summary);
+      setSummarizedCount(result.summarizedCount);
       setMessages((prev) => [
         ...prev,
         { role: "assistant", content: result.reply },
@@ -59,7 +62,7 @@ function App() {
     <main className="prompt-page">
       <h1>Ask anything</h1>
 
-      {messages.length > 0 && (
+      {/* {messages.length > 0 && (
         <ul className="conversation">
           {messages.map((m, i) => (
             <li key={i} className={m.role}>
@@ -68,7 +71,7 @@ function App() {
           ))}
           {isLoading && <li className="assistant thinking">Thinking...</li>}
         </ul>
-      )}
+      )} */}
 
       {error && <p className="error">{error}</p>}
 
