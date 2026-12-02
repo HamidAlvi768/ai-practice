@@ -15,22 +15,26 @@ A small chat app (React + Vite) that talks to Gemini and lets it call tools.
 
 | File | What it does |
 |---|---|
-| `src/App.tsx` | The page: input box, conversation, loading/error state. Keeps the conversation history. |
-| `src/chat.ts` | Talks to the model. `sendMessage(history)` returns the final reply, running tools along the way. |
+| `src/App.tsx` | The page: input box, conversation, option buttons, loading/error state. Keeps the history, summary and `summarizedCount`. |
+| `src/chat.ts` | Talks to the model. `sendMessage()` returns the reply, summarizing old messages and running tools along the way. |
 | `src/tools.ts` | Tool list the model sees (`tools`) and what each tool does (`runTool`). |
-| `src/mockDb.ts` | Fake cab routes used by the `getCabFare` tool. |
+| `src/trace.ts` | Records each `sendMessage()` call (timings, tool calls, tokens, outcome) and saves it to localStorage. Type `traceStats()` in the browser console to see totals. |
+| `src/mockDb.ts` | Fake cab routes used by the cab tools. |
 
 ## What happens when you send a message
 
-1. **`App.tsx` → `submit()`**: adds your message to `messages` (the history) and calls `sendMessage(history)`.
-2. **`chat.ts` → `sendMessage()`**: sends the whole history plus the tool list to Gemini.
-   - If Gemini answers with text, that text is returned.
-   - If Gemini asks for tools, each one is run with `runTool()` from `tools.ts`, the results are added to the request, and Gemini is asked again. This repeats until it answers with text.
-3. **Back in `App.tsx`**: the reply is added to `messages` and shown.
+1. **`App.tsx` → `submit()`**: adds your message to `messages` and calls `sendMessage(history, summary, summarizedCount)`.
+2. **`chat.ts` → `sendMessage()`**, in 3 steps:
+   1. **Summary** (`updateSummary()`): once more than 10 messages aren't in the summary yet, all but the last 6 are folded into the summary.
+   2. **Messages**: Gemini gets the summary as a system message, then the messages the summary doesn't cover.
+   3. **Tool loop**: if Gemini answers with text, that's the reply. If it asks for tools, each one runs through `runTool()` and Gemini is asked again (at most 5 rounds). If it calls `askUser`, the loop stops and the question and options are returned instead.
+   - Every way out of `sendMessage()` calls `finishTrace()` from `trace.ts`.
+3. **Back in `App.tsx`**: the reply is added to `messages`, the new summary and count are saved, and any options are shown.
 
-The history in `App.tsx` only holds user and assistant text. Tool requests and results exist only inside one `sendMessage()` call.
+The history in `App.tsx` only holds user and assistant text. Tool requests and results exist only inside one `sendMessage()` call (and in its trace).
 
 ## Adding things
 
 - **A new tool:** in `tools.ts`, add its description to `tools` and an `if (name === "...")` branch to `runTool`.
-- **Changing what gets sent to the model** (e.g. trimming or summarizing old messages): do it in `sendMessage()` in `chat.ts`, where `history` becomes `messages`.
+- **Changing what gets sent to the model:** step 2 of `sendMessage()` in `chat.ts`.
+- **Evals:** the trace already holds what an eval checks (which tools ran with which args, the outcome, tokens, time). Call `sendMessage()` with a test conversation and check the reply and its trace.

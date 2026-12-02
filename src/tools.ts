@@ -66,6 +66,8 @@ export const tools: OpenAI.Chat.Completions.ChatCompletionTool[] = [
       },
     },
   },
+  // askUser has no branch in runTool: sendMessage() in chat.ts handles it by
+  // ending the turn and showing the options in the UI
   {
     type: "function",
     function: {
