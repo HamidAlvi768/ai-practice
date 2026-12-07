@@ -53,6 +53,7 @@ export async function sendMessage(
   summary: string;
   summarizedCount: number;
   options?: string[];
+  trace: Trace;
 }> {
   const trace: Trace = {
     userMessage: history[history.length - 1].content,
@@ -79,11 +80,11 @@ export async function sendMessage(
       });
     }
     messages.push(...history.slice(updated.summarizedCount));
-    console.log("Sent to Gemini:", messages);
-
+    
     // 3. Ask Gemini, running tools, until it answers with text
     for (let round = 1; round <= MAX_TOOL_ROUNDS; round++) {
       const roundStart = performance.now();
+      console.log(`Request to Gemini (round ${round}):`, structuredClone({ model: MODEL, messages, tools }));
       const response = await client.chat.completions.create({
         model: MODEL,
         messages,
@@ -93,6 +94,8 @@ export async function sendMessage(
       const currentRound: TraceRound = {
         geminiMs: performance.now() - roundStart,
         tokens: response.usage?.total_tokens,
+        inputTokens: response.usage?.prompt_tokens,
+        outputTokens: response.usage?.completion_tokens,
         toolCalls: [],
       };
       trace.rounds.push(currentRound);
@@ -103,8 +106,8 @@ export async function sendMessage(
       // No tools requested: this is the final answer
       if (!reply.tool_calls) {
         console.log("summarizedCount:", updated.summarizedCount);
-        finishTrace(trace, "answer");
-        return { reply: reply.content ?? "", ...updated };
+        finishTrace(trace, "answer", reply.content ?? "");
+        return { reply: reply.content ?? "", ...updated, trace };
       }
 
       // Keep the model's tool request (sent back as-is, Gemini needs it),
@@ -124,8 +127,8 @@ export async function sendMessage(
             result: "waiting for the user",
             ms: 0,
           });
-          finishTrace(trace, "askUser");
-          return { reply: args.question, options: args.options, ...updated };
+          finishTrace(trace, "askUser", args.question);
+          return { reply: args.question, options: args.options, ...updated, trace };
         }
 
         // Over the cap: reply with an error instead of running the tool
@@ -161,12 +164,10 @@ export async function sendMessage(
 
     // Gemini kept asking for tools: stop instead of looping forever
     console.warn(`Stopped after ${MAX_TOOL_ROUNDS} tool rounds`);
-    finishTrace(trace, "roundLimit");
-    return {
-      reply:
-        "Sorry, I couldn't finish that. Please try asking in a simpler way.",
-      ...updated,
-    };
+    const fallback =
+      "Sorry, I couldn't finish that. Please try asking in a simpler way.";
+    finishTrace(trace, "roundLimit", fallback);
+    return { reply: fallback, ...updated, trace };
   } catch (err) {
     trace.error = String(err);
     finishTrace(trace, "error");
@@ -225,6 +226,8 @@ async function updateSummary(
   trace.summary = {
     ms: performance.now() - summaryStart,
     tokens: summaryResponse.usage?.total_tokens,
+    inputTokens: summaryResponse.usage?.prompt_tokens,
+    outputTokens: summaryResponse.usage?.completion_tokens,
     messagesSummarized: olderMessages.length,
   };
 

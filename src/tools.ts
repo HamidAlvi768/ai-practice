@@ -9,33 +9,6 @@ export const tools: OpenAI.Chat.Completions.ChatCompletionTool[] = [
   {
     type: "function",
     function: {
-      name: "getCurrentTime",
-      description: "Get the current local time.",
-      parameters: {
-        type: "object",
-        properties: {},
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "getRandomNumber",
-      description:
-        "Get a random whole number between min and max (both included).",
-      parameters: {
-        type: "object",
-        properties: {
-          min: { type: "number", description: "Smallest allowed number" },
-          max: { type: "number", description: "Largest allowed number" },
-        },
-        required: ["min", "max"],
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
       name: "getCabFare",
       description:
         "Find and calculate the cab fare for a given pickup and destination.",
@@ -44,11 +17,9 @@ export const tools: OpenAI.Chat.Completions.ChatCompletionTool[] = [
         properties: {
           pickup: {
             type: "string",
-            description: "The passenger's pickup location.",
           },
           destination: {
             type: "string",
-            description: "The passenger's destination.",
           },
         },
         required: ["pickup", "destination"],
@@ -59,7 +30,8 @@ export const tools: OpenAI.Chat.Completions.ChatCompletionTool[] = [
     type: "function",
     function: {
       name: "listRoutes",
-      description: "List all available cab routes as 'pickup → destination'.",
+      description: "List all available cab routes as 'pickup → destination'."+
+      " Only use when the user hasn't given a full pickup and destination.",
       parameters: {
         type: "object",
         properties: {},
@@ -73,20 +45,17 @@ export const tools: OpenAI.Chat.Completions.ChatCompletionTool[] = [
     function: {
       name: "askUser",
       description:
-        "Ask the user to pick one option when their request is missing details " +
-        "(for example, a fare request with no route). Get real options from " +
-        "other tools, such as listRoutes, instead of inventing them.",
+        "Ask the user to choose when details are missing (e.g. a fare with no route). " +
+        "Take options from tools like listRoutes; never invent them.",
       parameters: {
         type: "object",
         properties: {
           question: {
             type: "string",
-            description: "The question to show the user.",
           },
           options: {
             type: "array",
             items: { type: "string" },
-            description: "The choices the user can pick from.",
           },
         },
         required: ["question", "options"],
@@ -99,20 +68,18 @@ export const tools: OpenAI.Chat.Completions.ChatCompletionTool[] = [
 // `args` is the parsed JSON the model sent; the return value is sent back to it.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- model's JSON args are untyped
 export function runTool(name: string, args: Record<string, any>): unknown {
-  if (name === "getCurrentTime") {
-    return new Date().toLocaleTimeString();
-  }
-
-  if (name === "getRandomNumber") {
-    return Math.floor(Math.random() * (args.max - args.min + 1)) + args.min;
-  }
-
   if (name === "getCabFare") {
     const cab = getCabDetails(args.pickup, args.destination);
-    if (!cab) return { error: "Sorry, this route is not available." };
+    if (!cab) {
+      return {
+        error: "Sorry, this route is not available.",
+        nextAction:
+          "Report this route as unavailable. Answer directly if this was the only requested route. Offer other routes only if the user asked for alternatives.",
+      };
+    }
     return { fare: calculateFare(cab.baseFare, cab.distanceKm, cab.ratePerKm) };
   }
-  
+
   if (name === "listRoutes") {
     return cabData.map((cab) => `${cab.pickup} → ${cab.destination}`);
   }

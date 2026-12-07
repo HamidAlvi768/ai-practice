@@ -8,6 +8,8 @@ const MAX_SAVED_TRACES = 100;
 export type TraceRound = {
   geminiMs: number;
   tokens?: number;
+  inputTokens?: number;
+  outputTokens?: number;
   toolCalls: { name: string; args: unknown; result: unknown; ms: number }[];
 };
 
@@ -20,13 +22,19 @@ export type Trace = {
   outcome?: "answer" | "askUser" | "roundLimit" | "error";
   error?: string;
   totalMs?: number;
-  summary?: { ms: number; tokens?: number; messagesSummarized: number };
+  totalTokens?: number;
+  summary?: { ms: number; tokens?: number; inputTokens?: number; outputTokens?: number; messagesSummarized: number };
+  reply?: string;
 };
 
 // Called at every exit of sendMessage(): record how it ended, print and save it
-export function finishTrace(trace: Trace, outcome: Trace["outcome"]) {
+export function finishTrace(trace: Trace, outcome: Trace["outcome"], reply?: string) {
   trace.outcome = outcome;
+  trace.reply = reply;
   trace.totalMs = performance.now() - trace.startedAt;
+  trace.totalTokens =
+  (trace.summary?.tokens ?? 0) +
+  trace.rounds.reduce((sum, r) => sum + (r.tokens ?? 0), 0);
   console.log("Trace:", trace);
 
   const saved = JSON.parse(localStorage.getItem("traces") ?? "[]");
@@ -53,8 +61,7 @@ function traceStats() {
 
     totalMs += t.totalMs ?? 0;
     totalRounds += t.rounds.length;
-    totalTokens += t.summary?.tokens ?? 0;
-    for (const r of t.rounds) totalTokens += r.tokens ?? 0;
+    totalTokens += t.totalTokens ?? 0;
   }
 
   return {
@@ -66,5 +73,23 @@ function traceStats() {
   };
 }
 
+// Downloads all saved traces as traces.json, to inspect or share
+function exportTraces() {
+  const traces: Trace[] = JSON.parse(localStorage.getItem("traces") ?? "[]");
+  if (traces.length === 0) return "No saved traces yet.";
+
+  const data = JSON.stringify(traces, null, 2);
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+  link.download = "traces.json";
+  link.click();
+  URL.revokeObjectURL(link.href);
+
+  return `Exported ${traces.length} traces.`;
+}
+
 // Lets you call traceStats() from the browser console
 Object.assign(window, { traceStats });
+
+// Lets you call traceStats() and exportTraces() from the browser console
+Object.assign(window, { traceStats, exportTraces });

@@ -1,0 +1,250 @@
+[
+  {
+    "userMessage": "Hi, my name is Hamid and I live near I-8 Markaz.",
+    "startedAt": 56931.799999999814,
+    "time": "2026-12-03T05:10:40.502Z",
+    "rounds": [
+      {
+        "geminiMs": 2030.7000000001863,
+        "tokens": 391,
+        "toolCalls": []
+      }
+    ],
+    "outcome": "answer",
+    "reply": "Hello Hamid! Nice to meet you. How can I help you today? Are you looking for information on cab fares or anything else I can assist you with?",
+    "totalMs": 2037.2000000001863,
+    "totalTokens": 391
+  },
+  {
+    "userMessage": "What's the fare from I-8 Markaz to Blue Area?",
+    "startedAt": 64519.39999999991,
+    "time": "2026-12-03T05:10:48.089Z",
+    "rounds": [
+      {
+        "geminiMs": 2718.0999999996275,
+        "tokens": 435,
+        "toolCalls": [
+          {
+            "name": "getCabFare",
+            "args": {
+              "pickup": "I-8 Markaz",
+              "destination": "Blue Area"
+            },
+            "result": {
+              "fare": 415
+            },
+            "ms": 0.39999999990686774
+          }
+        ]
+      },
+      {
+        "geminiMs": 1192.1000000000931,
+        "tokens": 473,
+        "toolCalls": []
+      }
+    ],
+    "outcome": "answer",
+    "reply": "The cab fare from I-8 Markaz to Blue Area is 415.",
+    "totalMs": 3915.399999999907,
+    "totalTokens": 908
+  },
+  {
+    "userMessage": "What time is it?",
+    "startedAt": 72405.3999999999,
+    "time": "2026-12-03T05:10:55.975Z",
+    "rounds": [
+      {
+        "geminiMs": 11753.899999999907,
+        "tokens": 442,
+        "toolCalls": [
+          {
+            "name": "getCurrentTime",
+            "args": {},
+            "result": "10:11:07 AM",
+            "ms": 13.200000000186265
+          }
+        ]
+      },
+      {
+        "geminiMs": 1480.2999999998137,
+        "tokens": 475,
+        "toolCalls": []
+      }
+    ],
+    "outcome": "answer",
+    "reply": "It is 10:11 AM.",
+    "totalMs": 13253.700000000186,
+    "totalTokens": 917
+  },
+  {
+    "userMessage": "Give me a random number between 1 and 50.",
+    "startedAt": 90989.19999999972,
+    "time": "2026-12-03T05:11:14.559Z",
+    "rounds": [
+      {
+        "geminiMs": 1034,
+        "tokens": 476,
+        "toolCalls": [
+          {
+            "name": "getRandomNumber",
+            "args": {
+              "min": 1,
+              "max": 50
+            },
+            "result": 10,
+            "ms": 0
+          }
+        ]
+      },
+      {
+        "geminiMs": 899.5,
+        "tokens": 498,
+        "toolCalls": []
+      }
+    ],
+    "outcome": "answer",
+    "reply": "The random number is 10.",
+    "totalMs": 1939.1000000000931,
+    "totalTokens": 974
+  },
+  {
+    "userMessage": "How much from G-11 Markaz to F-6 Markaz?",
+    "startedAt": 98185.3999999999,
+    "time": "2026-12-03T05:11:21.755Z",
+    "rounds": [
+      {
+        "geminiMs": 965.5,
+        "tokens": 515,
+        "toolCalls": [
+          {
+            "name": "getCabFare",
+            "args": {
+              "pickup": "G-11 Markaz",
+              "destination": "F-6 Markaz"
+            },
+            "result": {
+              "fare": 450
+            },
+            "ms": 0
+          }
+        ]
+      },
+      {
+        "geminiMs": 1259.8999999999069,
+        "tokens": 557,
+        "toolCalls": []
+      }
+    ],
+    "outcome": "answer",
+    "reply": "The cab fare from G-11 Markaz to F-6 Markaz is 450.",
+    "totalMs": 2231.7999999998137,
+    "totalTokens": 1072
+  },
+  {
+    "userMessage": "What's my name and where do I live?",
+    "startedAt": 104253.8999999999,
+    "time": "2026-12-03T05:11:27.824Z",
+    "rounds": [
+      {
+        "geminiMs": 1292.5,
+        "tokens": 512,
+        "toolCalls": []
+      }
+    ],
+    "summary": {
+      "ms": 6184.5,
+      "tokens": 275,
+      "messagesSummarized": 5
+    },
+    "outcome": "answer",
+    "reply": "Your name is Hamid, and you live near I-8 Markaz.",
+    "totalMs": 7479,
+    "totalTokens": 787
+  },
+  {
+    "userMessage": "Which of the two fares you calculated was cheaper?",
+    "startedAt": 116857.19999999972,
+    "time": "2026-12-03T05:11:40.427Z",
+    "rounds": [
+      {
+        "geminiMs": 1073.1000000000931,
+        "tokens": 563,
+        "toolCalls": []
+      }
+    ],
+    "outcome": "answer",
+    "reply": "The fare from I-8 Markaz to Blue Area (415) was cheaper than the fare from G-11 Markaz to F-6 Markaz (450).",
+    "totalMs": 1080.1000000000931,
+    "totalTokens": 563
+  },
+  {
+    "userMessage": "Thanks. What's the fare from Saddar Rawalpindi to Blue Area?",
+    "startedAt": 127731.19999999972,
+    "time": "2026-12-03T05:11:51.301Z",
+    "rounds": [
+      {
+        "geminiMs": 554.7999999998137,
+        "tokens": 610,
+        "toolCalls": [
+          {
+            "name": "getCabFare",
+            "args": {
+              "destination": "Blue Area",
+              "pickup": "Saddar Rawalpindi"
+            },
+            "result": {
+              "fare": 790
+            },
+            "ms": 0.10000000009313226
+          }
+        ]
+      },
+      {
+        "geminiMs": 730.5999999996275,
+        "tokens": 648,
+        "toolCalls": []
+      }
+    ],
+    "outcome": "answer",
+    "reply": "The cab fare from Saddar Rawalpindi to Blue Area is 790.",
+    "totalMs": 1293,
+    "totalTokens": 1258
+  },
+  {
+    "userMessage": "Remind me what we've talked about so far.",
+    "startedAt": 146305.2999999998,
+    "time": "2026-12-03T05:12:09.875Z",
+    "rounds": [
+      {
+        "geminiMs": 2196,
+        "tokens": 795,
+        "toolCalls": []
+      }
+    ],
+    "summary": {
+      "ms": 2228.399999999907,
+      "tokens": 408,
+      "messagesSummarized": 6
+    },
+    "outcome": "answer",
+    "reply": "Certainly, here is a summary of our conversation so far:\n\n*   **Your Personal Details:** You are Hamid and you live near I-8 Markaz.\n*   **Information Provided:**\n    *   **Current Time:** You asked for the time, which was 10:11 AM.\n    *   **Random Number:** You requested a random number, which was 10.\n    *   **Cab Fares:**\n        *   I-8 Markaz to Blue Area: 415.\n        *   G-11 Markaz to F-6 Markaz: 450.\n        *   Saddar Rawalpindi to Blue Area: 790.\n*   **Comparisons:** We determined that the trip from I-8 Markaz to Blue Area was cheaper than the trip from G-11 Markaz to F-6 Markaz.",
+    "totalMs": 4426.200000000186,
+    "totalTokens": 1203
+  },
+  {
+    "userMessage": "What was the random number you gave me earlier?",
+    "startedAt": 228157.3999999999,
+    "time": "2026-12-03T05:13:31.727Z",
+    "rounds": [
+      {
+        "geminiMs": 2596.6999999997206,
+        "tokens": 819,
+        "toolCalls": []
+      }
+    ],
+    "outcome": "answer",
+    "reply": "The random number I gave you earlier was 10.",
+    "totalMs": 2604.7999999998137,
+    "totalTokens": 819
+  }
+]
