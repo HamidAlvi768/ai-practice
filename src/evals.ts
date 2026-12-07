@@ -43,93 +43,70 @@ const evalCases: EvalCase[] = [
   },
 ];
 
-async function runEvals(runsPerCase = 5) {
-  if (!Number.isSafeInteger(runsPerCase) || runsPerCase < 1) {
-    throw new RangeError("runsPerCase must be a positive integer");
-  }
-
+// Sends each test case as a fresh, one-message conversation and grades the result.
+async function runEvals() {
   const results: Record<string, unknown>[] = [];
-  const summary = [];
 
-  for (const evalCase of evalCases) {
-    let passed = 0;
+  for (const { name, input, expect } of evalCases) {
+    try {
+      const { reply, trace } = await sendMessage(
+        [{ role: "user", content: input }],
+        "",
+        0,
+      );
+      const toolsRun = trace.rounds.flatMap((r) => r.toolCalls.map((t) => t.name));
+      const rounds = trace.rounds.length;
+      const failures: string[] = [];
 
-    for (let run = 1; run <= runsPerCase; run++) {
-      const result = await runEval(evalCase);
-      results.push({ name: evalCase.name, run, ...result });
-      if (result.status === "PASS") passed++;
+      // Check how the turn ended when the case specifies an outcome.
+      if (expect.outcome !== undefined && trace.outcome !== expect.outcome) {
+        failures.push(`Expected outcome ${expect.outcome}, got ${trace.outcome}`);
+      }
+
+      // Skip this check if tools is omitted. An empty list requires zero tools.
+      if (expect.tools !== undefined) {
+        const expectedTools = [...new Set(expect.tools)];
+        const actualTools = new Set(toolsRun);
+
+        // Fail if the unique counts differ or an expected tool is missing.
+        if (
+          expectedTools.length !== actualTools.size ||
+          expectedTools.some((tool) => !actualTools.has(tool))
+        ) {
+          failures.push(
+            `Expected tools [${expectedTools.join(", ")}], got [${[...actualTools].join(", ")}]`,
+          );
+        }
+      }
+
+      // Check for the required text in the reply when specified.
+      if (expect.replyIncludes !== undefined && !reply.includes(expect.replyIncludes)) {
+        failures.push(`Expected reply to include "${expect.replyIncludes}"`);
+      }
+
+      // Fail if the model used more rounds than the case allows.
+      if (expect.maxRounds !== undefined && rounds > expect.maxRounds) {
+        failures.push(`Expected at most ${expect.maxRounds} rounds, got ${rounds}`);
+      }
+
+      results.push({
+        name,
+        status: failures.length === 0 ? "PASS" : "FAIL",
+        reason: failures.join(" | "),
+        outcome: trace.outcome,
+        tools: toolsRun.join(", "),
+        rounds,
+        tokens: trace.totalTokens,
+        reply,
+      });
+    } catch (err) {
+      const reason = String(err);
+      results.push({ name, status: "FAIL", reason, outcome: "error", reply: reason });
     }
-
-    summary.push({
-      name: evalCase.name,
-      runs: runsPerCase,
-      passed,
-      failed: runsPerCase - passed,
-      passRate: `${((passed / runsPerCase) * 100).toFixed(1)}%`,
-    });
   }
 
   console.table(results);
-  console.table(summary);
 }
 
-// Grade one fresh, one-message conversation.
-async function runEval({ input, expect }: EvalCase) {
-  try {
-    const { reply, trace } = await sendMessage(
-      [{ role: "user", content: input }],
-      "",
-      0,
-    );
-    const toolsRun = trace.rounds.flatMap((r) => r.toolCalls.map((t) => t.name));
-    const rounds = trace.rounds.length;
-    const failures: string[] = [];
-
-    // Check how the turn ended when the case specifies an outcome.
-    if (expect.outcome !== undefined && trace.outcome !== expect.outcome) {
-      failures.push(`Expected outcome ${expect.outcome}, got ${trace.outcome}`);
-    }
-
-    // Skip this check if tools is omitted. An empty list requires zero tools.
-    if (expect.tools !== undefined) {
-      const expectedTools = [...new Set(expect.tools)];
-      const actualTools = new Set(toolsRun);
-
-      // Fail if the unique counts differ or an expected tool is missing.
-      if (
-        expectedTools.length !== actualTools.size ||
-        expectedTools.some((tool) => !actualTools.has(tool))
-      ) {
-        failures.push(
-          `Expected tools [${expectedTools.join(", ")}], got [${[...actualTools].join(", ")}]`,
-        );
-      }
-    }
-
-    // Check for the required text in the reply when specified.
-    if (expect.replyIncludes !== undefined && !reply.includes(expect.replyIncludes)) {
-      failures.push(`Expected reply to include "${expect.replyIncludes}"`);
-    }
-
-    // Fail if the model used more rounds than the case allows.
-    if (expect.maxRounds !== undefined && rounds > expect.maxRounds) {
-      failures.push(`Expected at most ${expect.maxRounds} rounds, got ${rounds}`);
-    }
-
-    return {
-      status: failures.length === 0 ? "PASS" : "FAIL",
-      reason: failures.join(" | "),
-      outcome: trace.outcome,
-      tools: toolsRun.join(", "),
-      rounds,
-      tokens: trace.totalTokens,
-      reply,
-    };
-  } catch (err) {
-    const reason = String(err);
-    return { status: "FAIL", reason, outcome: "error", reply: reason };
-  }
-}
-
-// Call runEvals() or runEvals(10) from the browser console.
+// Lets you call runEvals() from the browser console
 Object.assign(window, { runEvals });
