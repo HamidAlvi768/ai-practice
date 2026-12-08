@@ -1,33 +1,22 @@
 // Talking to the model. sendMessage() takes the conversation and returns
-// Gemini's reply, summarizing old messages and running tools along the way.
+// Claude's reply, summarizing old messages and running tools along the way.
 
 import OpenAI from "openai";
 import { tools, runTool } from "./tools";
 import { finishTrace, type Trace, type TraceRound } from "./trace";
 
-const MODEL = "gemini-3.1-flash-lite";
+const MODEL = "haiku";
 const MAX_HISTORY = 10; // more unsummarized messages than this → summarize
 const KEEP_RECENT = 6; // how many recent messages are always sent as they are
 const MAX_TOOL_ROUNDS = 5;
 const MAX_TOOL_CALLS = 20;
 
-// Gemini through its OpenAI-compatible endpoint.
-// The x-stainless-* headers are extra headers the SDK adds; they are removed
-// because Gemini's endpoint blocks them in the browser (CORS).
+// Claude, through the dev server's OpenAI-compatible endpoint, which runs
+// `claude -p` (see claudeServer.ts). No API key: it uses your Claude Code login.
 const client = new OpenAI({
-  apiKey: import.meta.env.VITE_GEMINI_API_KEY,
-  baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
+  apiKey: "unused", // the SDK requires one
+  baseURL: `${window.location.origin}/v1`,
   dangerouslyAllowBrowser: true,
-  defaultHeaders: {
-    "x-stainless-arch": null,
-    "x-stainless-lang": null,
-    "x-stainless-os": null,
-    "x-stainless-package-version": null,
-    "x-stainless-retry-count": null,
-    "x-stainless-runtime": null,
-    "x-stainless-runtime-version": null,
-    "x-stainless-timeout": null,
-  },
 });
 
 // One entry in the conversation history the app keeps
@@ -38,8 +27,8 @@ export type ChatMessage = {
 
 // Sends the conversation to the model and returns its reply, in 3 steps:
 //   1. Fold old messages into the summary if the history got long
-//   2. Build what Gemini sees: the summary, then the messages not in it
-//   3. Ask Gemini; if it asks for tools, run them and ask again, until it
+//   2. Build what Claude sees: the summary, then the messages not in it
+//   3. Ask Claude; if it asks for tools, run them and ask again, until it
 //      answers with text (or asks the user to pick an option)
 //
 // The tool calls and results only live inside this function; the history the
@@ -71,7 +60,7 @@ export async function sendMessage(
       trace,
     );
 
-    // 2. Messages sent to Gemini
+    // 2. Messages sent to Claude
     const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [];
     if (updated.summary) {
       messages.push({
@@ -81,10 +70,10 @@ export async function sendMessage(
     }
     messages.push(...history.slice(updated.summarizedCount));
     
-    // 3. Ask Gemini, running tools, until it answers with text
+    // 3. Ask Claude, running tools, until it answers with text
     for (let round = 1; round <= MAX_TOOL_ROUNDS; round++) {
       const roundStart = performance.now();
-      console.log(`Request to Gemini (round ${round}):`, structuredClone({ model: MODEL, messages, tools }));
+      console.log(`Request to Claude (round ${round}):`, structuredClone({ model: MODEL, messages, tools }));
       const response = await client.chat.completions.create({
         model: MODEL,
         messages,
@@ -92,7 +81,7 @@ export async function sendMessage(
       });
 
       const currentRound: TraceRound = {
-        geminiMs: performance.now() - roundStart,
+        modelMs: performance.now() - roundStart,
         tokens: response.usage?.total_tokens,
         inputTokens: response.usage?.prompt_tokens,
         outputTokens: response.usage?.completion_tokens,
@@ -101,7 +90,7 @@ export async function sendMessage(
       trace.rounds.push(currentRound);
 
       const reply = response.choices[0].message;
-      console.log("Gemini response:", reply);
+      console.log("Claude response:", reply);
 
       // No tools requested: this is the final answer
       if (!reply.tool_calls) {
@@ -110,7 +99,7 @@ export async function sendMessage(
         return { reply: reply.content ?? "", ...updated, trace };
       }
 
-      // Keep the model's tool request (sent back as-is, Gemini needs it),
+      // Keep the model's tool request (sent back with the results),
       // then add one result per tool call
       messages.push(reply);
       let callsRun = 0;
@@ -162,7 +151,7 @@ export async function sendMessage(
       }
     }
 
-    // Gemini kept asking for tools: stop instead of looping forever
+    // Claude kept asking for tools: stop instead of looping forever
     console.warn(`Stopped after ${MAX_TOOL_ROUNDS} tool rounds`);
     const fallback =
       "Sorry, I couldn't finish that. Please try asking in a simpler way.";
@@ -176,7 +165,7 @@ export async function sendMessage(
 }
 
 // Step 1 of sendMessage(). Once more than MAX_HISTORY messages aren't in the
-// summary yet, asks Gemini to fold all but the last KEEP_RECENT of them into
+// summary yet, asks Claude to fold all but the last KEEP_RECENT of them into
 // the summary. `summarizedCount` is how many messages (from the start of the
 // history) the summary already covers.
 async function updateSummary(

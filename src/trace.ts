@@ -4,9 +4,9 @@
 
 const MAX_SAVED_TRACES = 100;
 
-// One request to Gemini, plus the tools it asked for
+// One request to Claude, plus the tools it asked for
 export type TraceRound = {
-  geminiMs: number;
+  modelMs: number;
   tokens?: number;
   inputTokens?: number;
   outputTokens?: number;
